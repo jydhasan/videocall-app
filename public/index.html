@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VideoLink — Simple Video Calls</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ─── RESET & VARIABLES ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  #111118;
+      --border:   #222230;
+      --accent:   #00e5a0;
+      --accent2:  #7b5cfa;
+      --red:      #ff4d6d;
+      --text:     #e8e8f0;
+      --muted:    #6b6b80;
+      --radius:   14px;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── HEADER ─────────────────────────────────────────── */
+    header {
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+    .logo-text { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-text span { color: var(--accent); }
+
+    /* ─── MAIN LAYOUT ────────────────────────────────────── */
+    main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+
+    /* ─── LOBBY SCREEN ───────────────────────────────────── */
+    #lobby {
+      width: 100%; max-width: 480px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 40px 0 20px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, var(--text) 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .input-row { display: flex; gap: 10px; }
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    button:hover  { opacity: 0.85; }
+    button:active { transform: scale(0.97); }
+    button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    button.danger    { background: var(--red); color: #fff; }
+    button.icon-btn  {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border-radius: 50%;
+      width: 52px; height: 52px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      padding: 0;
+    }
+    button.icon-btn.active { background: var(--accent); color: #000; }
+    button.icon-btn.danger { background: var(--red); }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--muted); font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .room-id-display {
+      font-family: 'Space Mono', monospace;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .copy-btn {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--border);
+      color: var(--text);
+      cursor: pointer;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+    }
+    .copy-btn:hover { background: var(--accent); color: #000; }
+
+    #status-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    #status-msg.error { color: var(--red); }
+    #status-msg.success { color: var(--accent); }
+
+    /* ─── CALL SCREEN ────────────────────────────────────── */
+    #call-screen {
+      display: none;
+      width: 100%; max-width: 1000px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .call-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .room-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      color: var(--muted);
+    }
+    .room-badge span { color: var(--accent); }
+
+    .timer {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* Video grid */
+    .video-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .video-grid { grid-template-columns: 1fr; } }
+
+    .video-container {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16/9;
+    }
+    .video-container video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-label {
+      position: absolute;
+      bottom: 10px; left: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(0,0,0,0.6);
+      padding: 3px 10px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .video-placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .avatar-circle {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+    }
+
+    /* Waiting overlay */
+    .waiting-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 12px;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(4px);
+    }
+    .waiting-dots {
+      display: flex; gap: 6px;
+    }
+    .waiting-dots span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.2s infinite;
+    }
+    .waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40%            { transform: translateY(-8px); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot"></div>
+  <div class="logo-text">Video<span>Link</span></div>
+</header>
+
+<main>
+
+  <!-- ── LOBBY ───────────────────────────────────────────── -->
+  <div id="lobby">
+    <div class="hero">
+      <h1>Video calls,<br/>no sign-up needed.</h1>
+      <p>Create or join a room. Share the link. Start talking.</p>
+    </div>
+
+    <!-- Create room -->
+    <div class="card">
+      <h2>Create a Room</h2>
+      <button id="create-btn" style="width:100%">✦ Create New Room</button>
+      <div id="created-room" style="display:none; margin-top:14px;">
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Share this Room ID with your friend:</p>
+        <div class="room-id-display">
+          <span id="created-room-id"></span>
+          <button class="copy-btn" id="copy-btn">Copy</button>
+        </div>
+        <button id="start-btn" style="width:100%; margin-top:12px;">▶ Start Call</button>
+      </div>
+    </div>
+
+    <div class="divider">or</div>
+
+    <!-- Join room -->
+    <div class="card">
+      <h2>Join a Room</h2>
+      <div class="input-row">
+        <input type="text" id="join-input" placeholder="Enter Room ID…" maxlength="20"/>
+        <button id="join-btn">Join →</button>
+      </div>
+    </div>
+
+    <p id="status-msg"></p>
+  </div>
+
+  <!-- ── CALL SCREEN ─────────────────────────────────────── -->
+  <div id="call-screen">
+    <div class="call-header">
+      <div class="room-badge">Room: <span id="active-room-id"></span></div>
+      <div class="timer" id="call-timer">00:00</div>
+    </div>
+
+    <div class="video-grid">
+      <!-- Local video -->
+      <div class="video-container">
+        <video id="local-video" autoplay muted playsinline></video>
+        <div class="video-label">You</div>
+      </div>
+
+      <!-- Remote video -->
+      <div class="video-container">
+        <video id="remote-video" autoplay playsinline></video>
+        <div class="video-label">Friend</div>
+        <!-- shown while waiting for peer -->
+        <div class="waiting-overlay" id="waiting-overlay">
+          <div class="avatar-circle">👤</div>
+          <div style="color:var(--muted); font-size:0.85rem;">Waiting for friend…</div>
+          <div class="waiting-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="icon-btn active" id="mic-btn" title="Toggle mic">🎙️</button>
+      <button class="icon-btn danger"  id="end-btn"  title="End call" style="width:64px;height:64px;font-size:1.4rem;">📵</button>
+      <button class="icon-btn active" id="cam-btn"  title="Toggle camera">📷</button>
+    </div>
+
+    <p id="call-status" style="text-align:center; font-size:0.82rem; color:var(--muted);"></p>
+  </div>
+
+</main>
+
+<!-- Socket.io client (served automatically by Socket.io server) -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  VideoLink — Client Logic
+//  Uses WebRTC (peer-to-peer video) + Socket.io (signaling)
+// ═══════════════════════════════════════════════════════════
+
+const socket = io();
+
+// ── DOM references ─────────────────────────────────────────
+const lobby         = document.getElementById('lobby');
+const callScreen    = document.getElementById('call-screen');
+const createBtn     = document.getElementById('create-btn');
+const startBtn      = document.getElementById('start-btn');
+const joinBtn       = document.getElementById('join-btn');
+const joinInput     = document.getElementById('join-input');
+const copyBtn       = document.getElementById('copy-btn');
+const createdRoom   = document.getElementById('created-room');
+const createdRoomId = document.getElementById('created-room-id');
+const activeRoomId  = document.getElementById('active-room-id');
+const statusMsg     = document.getElementById('status-msg');
+const callStatus    = document.getElementById('call-status');
+const localVideo    = document.getElementById('local-video');
+const remoteVideo   = document.getElementById('remote-video');
+const waitingOverlay= document.getElementById('waiting-overlay');
+const micBtn        = document.getElementById('mic-btn');
+const camBtn        = document.getElementById('cam-btn');
+const endBtn        = document.getElementById('end-btn');
+const callTimer     = document.getElementById('call-timer');
+
+// ── State ──────────────────────────────────────────────────
+let localStream   = null;   // our camera/mic stream
+let peerConn      = null;   // RTCPeerConnection (the WebRTC magic)
+let currentRoom   = null;
+let micOn         = true;
+let camOn         = true;
+let timerInterval = null;
+let timerSeconds  = 0;
+
+// ── ICE servers (STUN helps peers find each other) ─────────
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
+
+// ═══════════════════════════════════════════
+//  STEP 1: Generate / join a room
+// ═══════════════════════════════════════════
+
+// Generate a random 6-char room ID
+function randomRoomId() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+createBtn.addEventListener('click', () => {
+  const id = randomRoomId();
+  createdRoomId.textContent = id;
+  createdRoom.style.display = 'block';
+  setStatus('Room created! Share the ID with a friend, then click Start.', 'success');
+});
+
+copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(createdRoomId.textContent)
+    .then(() => { copyBtn.textContent = 'Copied!'; setTimeout(() => copyBtn.textContent = 'Copy', 1500); });
+});
+
+startBtn.addEventListener('click', () => {
+  enterRoom(createdRoomId.textContent);
+});
+
+joinBtn.addEventListener('click', () => {
+  const id = joinInput.value.trim().toUpperCase();
+  if (!id) { setStatus('Please enter a Room ID', 'error'); return; }
+  enterRoom(id);
+});
+
+joinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinBtn.click(); });
+
+// ═══════════════════════════════════════════
+//  STEP 2: Get camera/mic, then join socket room
+// ═══════════════════════════════════════════
+
+async function enterRoom(roomId) {
+  setStatus('Requesting camera & microphone…');
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    localVideo.srcObject = localStream;
+  } catch (err) {
+    setStatus('❌ Cannot access camera/mic. Please allow permission.', 'error');
+    console.error(err);
+    return;
+  }
+
+  currentRoom = roomId;
+  socket.emit('join-room', roomId);
+  setStatus('Joining room…');
+}
+
+// ═══════════════════════════════════════════
+//  STEP 3: Socket events from server
+// ═══════════════════════════════════════════
+
+// Successfully joined; users = everyone in the room (including us)
+socket.on('room-joined', ({ roomId, users }) => {
+  console.log('Joined room', roomId, 'users:', users);
+  showCallScreen(roomId);
+
+  // If we are the second person, we don't initiate — we wait for an offer
+  // (The first person will initiate once we announce ourselves)
+});
+
+// Someone else joined our room → we are the caller → create offer
+socket.on('user-joined', async (theirId) => {
+  console.log('Friend joined:', theirId);
+  callStatus.textContent = 'Friend joined — connecting…';
+  waitingOverlay.style.display = 'none';
+
+  peerConn = createPeerConnection(theirId);
+
+  // Create and send offer
+  const offer = await peerConn.createOffer();
+  await peerConn.setLocalDescription(offer);
+  socket.emit('offer', { to: theirId, offer });
+});
+
+// We received an offer (we are the callee)
+socket.on('offer', async ({ from, offer }) => {
+  console.log('Received offer from', from);
+  waitingOverlay.style.display = 'none';
+  callStatus.textContent = 'Connecting…';
+
+  peerConn = createPeerConnection(from);
+
+  await peerConn.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await peerConn.createAnswer();
+  await peerConn.setLocalDescription(answer);
+  socket.emit('answer', { to: from, answer });
+});
+
+// We received an answer to our offer
+socket.on('answer', async ({ from, answer }) => {
+  console.log('Received answer from', from);
+  await peerConn.setRemoteDescription(new RTCSessionDescription(answer));
+});
+
+// Relay ICE candidates (network path info)
+socket.on('ice-candidate', async ({ candidate }) => {
+  if (peerConn && candidate) {
+    try { await peerConn.addIceCandidate(new RTCIceCandidate(candidate)); }
+    catch (e) { console.warn('ICE error', e); }
+  }
+});
+
+socket.on('room-full', () => {
+  setStatus('❌ Room is full (max 2 people).', 'error');
+});
+
+socket.on('user-left', () => {
+  callStatus.textContent = '⚠️ Friend disconnected.';
+  remoteVideo.srcObject = null;
+  waitingOverlay.style.display = 'flex';
+  stopTimer();
+  peerConn?.close();
+  peerConn = null;
+});
+
+// ═══════════════════════════════════════════
+//  STEP 4: Create WebRTC PeerConnection
+// ═══════════════════════════════════════════
+
+function createPeerConnection(theirSocketId) {
+  const pc = new RTCPeerConnection(ICE_CONFIG);
+
+  // Add our local tracks (video + audio) to the connection
+  localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+  // When we get remote tracks, show them in the video element
+  pc.ontrack = (event) => {
+    console.log('Got remote track!');
+    remoteVideo.srcObject = event.streams[0];
+    waitingOverlay.style.display = 'none';
+    callStatus.textContent = '🟢 Connected';
+    startTimer();
+  };
+
+  // Send ICE candidates to the other peer via server
+  pc.onicecandidate = (event) => {
+    if (event.candidate) {
+      socket.emit('ice-candidate', { to: theirSocketId, candidate: event.candidate });
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    console.log('Connection state:', pc.connectionState);
+    if (pc.connectionState === 'failed') {
+      callStatus.textContent = '❌ Connection failed. Try refreshing.';
+    }
+  };
+
+  return pc;
+}
+
+// ═══════════════════════════════════════════
+//  UI helpers
+// ═══════════════════════════════════════════
+
+function showCallScreen(roomId) {
+  lobby.style.display = 'none';
+  callScreen.style.display = 'flex';
+  callScreen.style.flexDirection = 'column';
+  activeRoomId.textContent = roomId;
+  callStatus.textContent = 'Waiting for friend to join…';
+}
+
+function setStatus(msg, type = '') {
+  statusMsg.textContent = msg;
+  statusMsg.className = type;
+}
+
+// ── Timer ──
+function startTimer() {
+  timerSeconds = 0;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    callTimer.textContent = `${m}:${s}`;
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerInterval); }
+
+// ── Mic toggle ──
+micBtn.addEventListener('click', () => {
+  micOn = !micOn;
+  localStream.getAudioTracks().forEach(t => t.enabled = micOn);
+  micBtn.textContent = micOn ? '🎙️' : '🔇';
+  micBtn.classList.toggle('active', micOn);
+});
+
+// ── Camera toggle ──
+camBtn.addEventListener('click', () => {
+  camOn = !camOn;
+  localStream.getVideoTracks().forEach(t => t.enabled = camOn);
+  camBtn.textContent = camOn ? '📷' : '🚫';
+  camBtn.classList.toggle('active', camOn);
+});
+
+// ── End call ──
+endBtn.addEventListener('click', () => {
+  peerConn?.close();
+  localStream?.getTracks().forEach(t => t.stop());
+  stopTimer();
+  socket.disconnect();
+  // Reload to go back to lobby
+  location.reload();
+});
+</script>
+</body>
+</html>
